@@ -1,8 +1,6 @@
-
 <?php
 $x="Read. Think. Repeat."; $y="© ".date("Y")." BookNest";
-$t0 = microtime(true);
-$menu=[["Головна","index.php"],["Бібліотека","library.php"],["Рецензії","review.php"],["Плани читання","plans.php"],["Контакти","contacts.php"]];
+$menu=[["Головна","index.php"],["Бібліотека","library.php"],["Рецензії","review.php"],["Плани читання","plans.php"],["Контакти","contacts.php"],["Анімація", "anim.php"]];
 $current=basename($_SERVER['PHP_SELF']);
 
 $contacts=[
@@ -82,9 +80,8 @@ ul,ol{margin:0 0 14px 22px}
     </p>
     </section>
 </main>
-<footer><button onclick="resetAllEdits()">Скинути всі зміни</button><div class="badge y"><?= htmlspecialchars($y) ?></div></footer>
-</div>
-</div>
+<footer><strong>Буду рада зворотному зв’язку</strong><div class="badge y"><?= htmlspecialchars($y) ?></div></footer>
+</div></div>
 
 <div class="overlay" id="overlay"></div>
 <aside class="sidebar" id="sidebar" role="dialog" aria-modal="true" aria-hidden="true">
@@ -100,22 +97,5 @@ ul,ol{margin:0 0 14px 22px}
 const open=()=>{s.classList.add('open');o.classList.add('open');s.setAttribute('aria-hidden','false')};
 const close=()=>{s.classList.remove('open');o.classList.remove('open');s.setAttribute('aria-hidden','true')};
 b.addEventListener('click',open);o.addEventListener('click',close);c.addEventListener('click',close);window.addEventListener('keydown',e=>{if(e.key==='Escape')close();});})();
-
-function resetAllEdits(){
-  for (let key in localStorage){
-    if (key.startsWith('bn:edit:')) localStorage.removeItem(key);
-  }
-  location.reload(); // перезавантажити сторінку з початковим PHP-вмістом
-}
-
 </script>
-
-<script>
-  window.__serverGenMs = Math.round((<?= json_encode(microtime(true)) ?> - <?= json_encode($t0) ?>) * 1000);
-</script>
-<script src="js/editable.js"></script>
-
-
-
-</body>
-</html>
+</body></html>

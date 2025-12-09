@@ -1,8 +1,6 @@
-
 <?php
 $x="Read. Think. Repeat."; $y="© ".date("Y")." BookNest";
-$t0 = microtime(true);
-$menu=[["Головна","index.php"],["Бібліотека","library.php"],["Рецензії","review.php"],["Плани читання","plans.php"],["Контакти","contacts.php"]];
+$menu=[["Головна","index.php"],["Бібліотека","library.php"],["Рецензії","review.php"],["Плани читання","plans.php"],["Контакти","contacts.php"],["Анімація", "anim.php"]];
 $current=basename($_SERVER['PHP_SELF']);
 $reviews=[
   ["book"=>"Дюна","rating"=>9,"href"=>"https://www.goodreads.com/book/show/44767458-dune","cover"=>"photo/duna.jpg"],
@@ -77,10 +75,7 @@ ul,ol{margin:0 0 14px 22px}
     </div>
   </section>
 </main>
-<footer><strong>Пиши рецензії — надихай інших</strong><div class="badge y"><?= htmlspecialchars($y) ?></div>
-<button onclick="resetAllEdits()">Скинути всі зміни</button>
-
-</footer>
+<footer><strong>Пиши рецензії — надихай інших</strong><div class="badge y"><?= htmlspecialchars($y) ?></div></footer>
 </div></div>
 
 <div class="overlay" id="overlay"></div>
@@ -97,19 +92,5 @@ ul,ol{margin:0 0 14px 22px}
 const open=()=>{s.classList.add('open');o.classList.add('open');s.setAttribute('aria-hidden','false')};
 const close=()=>{s.classList.remove('open');o.classList.remove('open');s.setAttribute('aria-hidden','true')};
 b.addEventListener('click',open);o.addEventListener('click',close);c.addEventListener('click',close);window.addEventListener('keydown',e=>{if(e.key==='Escape')close();});})();
-
-function resetAllEdits(){
-  for (let key in localStorage){
-    if (key.startsWith('bn:edit:')) localStorage.removeItem(key);
-  }
-  location.reload(); 
-}
 </script>
-
-<script>
-  window.__serverGenMs = Math.round((<?= json_encode(microtime(true)) ?> - <?= json_encode($t0) ?>) * 1000);
-</script>
-<script src="js/editable.js"></script>
-
-</body>
-</html>
+</body></html>

@@ -1,7 +1,6 @@
 <?php
 $x = "Read. Think. Repeat.";
 $y = "© " . date("Y") . " BookNest";
-$t0 = microtime(true);
 
 $blocks = [
   1 => ["title"=>"BookNest — блог про книги","text"=>"Онлайн-щоденник для всіх книголюбів."],
@@ -47,7 +46,8 @@ $menu = [
   ["Бібліотека", "library.php"],
   ["Рецензії", "review.php"],
   ["Плани читання", "plans.php"],
-  ["Контакти", "contacts.php"]
+  ["Контакти", "contacts.php"],
+  ["Анімація", "anim.php"]
 ];
 ?>
 <!doctype html>
@@ -130,6 +130,85 @@ $menu = [
   .menu-list li{ margin:6px 0 }
   .menu-list a{ display:block; padding:10px 12px; border-radius:8px; text-decoration:none; color:#111; background:#f7f8fc; border:1px solid #e6e8ef}
   .menu-list a:hover{ background:#eef2ff }
+
+   /* ---- Accordion constructor ---- */
+  .acc-form label{
+    display:block;
+    font-size:14px;
+    margin-bottom:8px;
+  }
+  .acc-form input[type="text"],
+  .acc-form textarea{
+    width:100%;
+    padding:6px 8px;
+    border-radius:8px;
+    border:1px solid #ccd1e0;
+    font:inherit;
+    resize:vertical;
+  }
+  .acc-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:8px;
+  }
+  .acc-col{flex:1 1 180px;}
+
+  .acc-buttons{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:8px 0 12px;
+  }
+  .acc-buttons button{
+    padding:6px 10px;
+    border-radius:8px;
+    border:1px solid #5060c8;
+    background:#f0f3ff;
+    cursor:pointer;
+    font-size:14px;
+  }
+  .acc-buttons button:hover{background:#e1e6ff;}
+
+  .acc-hint{
+    font-size:13px;
+    color:#555;
+    margin:0 0 8px;
+  }
+
+  .accordion{
+    border-radius:10px;
+    border:1px solid #dde0ee;
+    background:#fff;
+    overflow:hidden;
+  }
+  .acc-item + .acc-item{
+    border-top:1px solid #dde0ee;
+  }
+  .acc-header{
+    width:100%;
+    padding:8px 12px;
+    text-align:left;
+    background:#f5f6ff;
+    border:0;
+    font-weight:600;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .acc-header span.idx{
+    opacity:.6;
+    font-size:13px;
+    margin-right:6px;
+  }
+  .acc-body{
+    padding:8px 12px;
+    display:none;
+    font-size:14px;
+    background:#fff;
+  }
+  .acc-item.open .acc-body{display:block;}
 </style>
 </head>
 <body>
@@ -174,11 +253,44 @@ $menu = [
         </div>
         <div class="bottom">
           <article class="b5">
-            <h2><?= htmlspecialchars($blocks[5]["title"]) ?></h2>
-            <?php foreach(($paras[5] ?? []) as $p): ?>
-              <p><?= htmlspecialchars($p) ?></p>
-            <?php endforeach; ?>
+            <h2>Конструктор Accordion</h2>
+
+            <form id="accordionForm" class="acc-form" onsubmit="return false;">
+              <label>
+                Заголовок всього акордеона:
+                <input type="text" id="accTitle" placeholder="Наприклад: «Плани читання»">
+              </label>
+
+              <div class="acc-row">
+                <div class="acc-col">
+                  <label>
+                    Заголовок елемента
+                    <input type="text" id="itemTitle" placeholder="Напр. «Наукова фантастика»">
+                  </label>
+                </div>
+                <div class="acc-col">
+                  <label>
+                    Текст елемента
+                    <textarea id="itemBody" rows="3" placeholder="Опис або список книг"></textarea>
+                  </label>
+                </div>
+              </div>
+
+              <div class="acc-buttons">
+                <button type="button" id="addItemBtn">Додати елемент</button>
+                <button type="button" id="clearBtn">Очистити</button>
+                <button type="button" id="saveBtn">Зберегти на сервері</button>
+              </div>
+            </form>
+
+            <p class="acc-hint">
+              Додай елементи у потрібному порядку, а потім натисни
+              «Зберегти на сервері». На другій сторінці акордеон оновлюється автоматично.
+            </p>
+
+            <div id="accordionPreview" class="accordion"></div>
           </article>
+
           <aside class="b6">
             <h2><?= htmlspecialchars($blocks[6]["title"]) ?></h2>
             <?php foreach(($paras[6] ?? []) as $p): ?>
@@ -196,8 +308,6 @@ $menu = [
         <p><?= htmlspecialchars($p) ?></p>
       <?php endforeach; ?>
       <div class="badge y"><?= htmlspecialchars($y) ?></div>
-
-      <button onclick="resetAllEdits()">Скинути всі зміни</button>
     </footer>
 
   </div>
@@ -246,19 +356,101 @@ $menu = [
   });
   btn.addEventListener('drop', (e)=>{ e.preventDefault(); });
 })();
-
-function resetAllEdits(){
-  for (let key in localStorage){
-    if (key.startsWith('bn:edit:')) localStorage.removeItem(key);
-  }
-  location.reload(); 
-}
 </script>
-
 <script>
-  window.__serverGenMs = Math.round((<?= json_encode(microtime(true)) ?> - <?= json_encode($t0) ?>) * 1000);
+(function(){
+  const titleInput  = document.getElementById('accTitle');
+  const itemTitle   = document.getElementById('itemTitle');
+  const itemBody    = document.getElementById('itemBody');
+  const addBtn      = document.getElementById('addItemBtn');
+  const clearBtn    = document.getElementById('clearBtn');
+  const saveBtn     = document.getElementById('saveBtn');
+  const previewRoot = document.getElementById('accordionPreview');
+
+  if (!previewRoot) return;
+
+  let items = [];
+
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, ch => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[ch] || ch));
+  }
+
+  function render(){
+    previewRoot.innerHTML = '';
+    if (!items.length){
+      previewRoot.innerHTML =
+        '<p style="padding:8px 12px;font-size:14px;color:#666">Поки що немає елементів.</p>';
+      return;
+    }
+
+    items.forEach((item, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'acc-item';
+      wrap.innerHTML =
+        '<button type="button" class="acc-header">' +
+          '<span><span class="idx">'+(i+1)+'</span>' +
+            escapeHtml(item.header || ('Елемент ' + (i+1))) +
+          '</span>' +
+          '<span aria-hidden="true">▼</span>' +
+        '</button>' +
+        '<div class="acc-body">' +
+          (item.body ? escapeHtml(item.body).replace(/\n/g,'<br>') : '') +
+        '</div>';
+
+      wrap.querySelector('.acc-header').addEventListener('click', () => {
+        wrap.classList.toggle('open');
+      });
+
+      previewRoot.appendChild(wrap);
+    });
+  }
+
+  addBtn?.addEventListener('click', () => {
+    const h = itemTitle.value.trim();
+    const b = itemBody.value.trim();
+    if (!h && !b) return;
+    items.push({header: h, body: b});
+    itemTitle.value = '';
+    itemBody.value = '';
+    itemTitle.focus();
+    render();
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    if (!items.length) return;
+    if (!confirm('Очистити всі елементи?')) return;
+    items = [];
+    render();
+  });
+
+  saveBtn?.addEventListener('click', () => {
+    fetch('accordion_api.php', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        title: titleInput.value.trim(),
+        items: items
+      })
+    })
+    .then(r => r.json())
+    .then(() => alert('Збережено на сервері'))
+    .catch(() => alert('Помилка під час збереження'));
+  });
+
+  // початкове підвантаження даних з сервера
+  fetch('accordion_api.php')
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (!data) return;
+      titleInput.value = data.title || '';
+      items = Array.isArray(data.items) ? data.items : [];
+      render();
+    })
+    .catch(() => {});
+})();
 </script>
-<script src="js/editable.js"></script>
 
 </body>
 </html>

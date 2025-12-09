@@ -1,14 +1,13 @@
-
 <?php
 $x = "Read. Think. Repeat.";
 $y = "© " . date("Y") . " BookNest";
-$t0 = microtime(true);
 $menu = [
   ["Головна", "index.php"],
   ["Бібліотека", "library.php"],
   ["Рецензії", "review.php"],
   ["Плани читання", "plans.php"],
-  ["Контакти", "contacts.php"]
+  ["Контакти", "contacts.php"],
+  ["Анімація", "anim.php"]
 ];
 $current = basename($_SERVER['PHP_SELF']);
 
@@ -53,6 +52,41 @@ ul,ol{margin:0 0 14px 22px}
 .menu-list a:hover{background:#eef2ff}
 .menu-list a.active{font-weight:700;border-color:#cbd5ff}
 .note{font-size:13px;color:#5c6270}
+  /* ---- Accordion view ---- */
+  .accordion{
+    border-radius:10px;
+    border:1px solid #dde0ee;
+    background:#fff;
+    overflow:hidden;
+  }
+  .acc-item + .acc-item{
+    border-top:1px solid #dde0ee;
+  }
+  .acc-header{
+    width:100%;
+    padding:8px 12px;
+    text-align:left;
+    background:#f5f6ff;
+    border:0;
+    font-weight:600;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .acc-header span.idx{
+    opacity:.6;
+    font-size:13px;
+    margin-right:6px;
+  }
+  .acc-body{
+    padding:8px 12px;
+    display:none;
+    font-size:14px;
+    background:#fff;
+  }
+  .acc-item.open .acc-body{display:block;}
+
 </style>
 </head>
 <body>
@@ -64,6 +98,13 @@ ul,ol{margin:0 0 14px 22px}
   </header>
 
   <main>
+    <section class="card">
+      <h2>Збережений Accordion</h2>
+      <p style="font-size:14px;color:#555;margin-top:0;">
+        Дані підтягуються з сервера в асинхронному режимі.
+      </p>
+      <div id="accordionView" class="accordion"></div>
+    </section>
     <section class="card">
       <h2>Список книг</h2>
       <ul>
@@ -100,7 +141,6 @@ ul,ol{margin:0 0 14px 22px}
   <footer>
     <strong>Каталог улюблених книжок</strong>
     <div class="badge y"><?= htmlspecialchars($y) ?></div>
-    <button onclick="resetAllEdits()">Скинути всі зміни</button>
   </footer>
 </div></div>
 
@@ -118,20 +158,72 @@ ul,ol{margin:0 0 14px 22px}
 const open=()=>{s.classList.add('open');o.classList.add('open');s.setAttribute('aria-hidden','false')};
 const close=()=>{s.classList.remove('open');o.classList.remove('open');s.setAttribute('aria-hidden','true')};
 b.addEventListener('click',open);o.addEventListener('click',close);c.addEventListener('click',close);window.addEventListener('keydown',e=>{if(e.key==='Escape')close();});})();
-
-function resetAllEdits(){
-  for (let key in localStorage){
-    if (key.startsWith('bn:edit:')) localStorage.removeItem(key);
-  }
-  location.reload(); 
-}
-
 </script>
 
 <script>
-  window.__serverGenMs = Math.round((<?= json_encode(microtime(true)) ?> - <?= json_encode($t0) ?>) * 1000);
-</script>
-<script src="js/editable.js"></script>
+(function(){
+  const root = document.getElementById('accordionView');
+  if (!root) return;
 
-</body>
-</html>
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, ch => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[ch] || ch));
+  }
+
+  function render(data){
+    const items = Array.isArray(data.items) ? data.items : [];
+    const title = data.title || 'Мій Accordion';
+
+    root.innerHTML = '';
+    if (!items.length){
+      root.innerHTML =
+        '<p style="padding:8px 12px;font-size:14px;color:#666">' +
+        'На першій сторінці ще не створено елементів.' +
+        '</p>';
+      return;
+    }
+
+    // необов’язковий заголовок акордеона
+    const top = document.createElement('div');
+    top.style.fontWeight = '600';
+    top.style.padding = '8px 12px';
+    top.style.borderBottom = '1px solid #dde0ee';
+    top.textContent = title;
+    root.appendChild(top);
+
+    items.forEach((item, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'acc-item';
+      wrap.innerHTML =
+        '<button type="button" class="acc-header">' +
+          '<span><span class="idx">'+(i+1)+'</span>' +
+            escapeHtml(item.header || ('Елемент ' + (i+1))) +
+          '</span>' +
+          '<span aria-hidden="true">▼</span>' +
+        '</button>' +
+        '<div class="acc-body">' +
+          (item.body ? escapeHtml(item.body).replace(/\n/g,'<br>') : '') +
+        '</div>';
+      wrap.querySelector('.acc-header').addEventListener('click', () => {
+        wrap.classList.toggle('open');
+      });
+      root.appendChild(wrap);
+    });
+  }
+
+  function load(){
+    fetch('accordion_api.php')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (data) render(data); })
+      .catch(() => {});
+  }
+
+  load();                  // початкове завантаження
+  setInterval(load, 10000); // регулярне оновлення кожні 10 секунд
+})();
+</script>
+
+
+
+</body></html>
